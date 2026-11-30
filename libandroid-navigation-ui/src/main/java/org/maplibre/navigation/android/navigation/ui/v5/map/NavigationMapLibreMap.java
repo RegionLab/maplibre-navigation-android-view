@@ -39,6 +39,7 @@ import org.maplibre.android.style.sources.VectorSource;
 import org.maplibre.navigation.android.navigation.ui.v5.R;
 import org.maplibre.navigation.android.navigation.ui.v5.ThemeSwitcher;
 import org.maplibre.navigation.core.navigation.MapLibreNavigation;
+import org.maplibre.navigation.core.navigation.NavigationEventListener;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -87,6 +88,9 @@ public class NavigationMapLibreMap {
   private long lastWayNameQueryTimestampMs;
   private double lastWayNameQueryLatitude = Double.NaN;
   private double lastWayNameQueryLongitude = Double.NaN;
+  // The map keeps zero padding until navigation runs, so the camera target is the view center
+  private boolean isNavigationRunning;
+  private final NavigationEventListener navigationEventListener = isRunning -> isNavigationRunning = isRunning;
 
   /**
    * Constructor that can be used once {@link OnMapReadyCallback}
@@ -145,9 +149,22 @@ public class NavigationMapLibreMap {
   }
 
   // Package private (no modifier) for testing purposes
-  NavigationMapLibreMap(MapLibreMap mapLibreMap, MapLayerInteractor layerInteractor, MapPaddingAdjustor adjustor) {
+  NavigationMapLibreMap(MapLibreMap mapLibreMap, MapLayerInteractor layerInteractor) {
     this.layerInteractor = layerInteractor;
-    initializeWayName(mapLibreMap, adjustor);
+    initializeWayName(mapLibreMap);
+  }
+
+  // Package private (no modifier) for testing purposes
+  NavigationMapLibreMap(MapLibreMap mapLibreMap, MapLayerInteractor layerInteractor, MapPaddingAdjustor adjustor,
+                        MapFpsDelegate mapFpsDelegate, NavigationMapRoute mapRoute, NavigationCamera mapCamera,
+                        LocationFpsDelegate locationFpsDelegate) {
+    this.mapLibreMap = mapLibreMap;
+    this.layerInteractor = layerInteractor;
+    this.mapPaddingAdjustor = adjustor;
+    this.mapFpsDelegate = mapFpsDelegate;
+    this.mapRoute = mapRoute;
+    this.mapCamera = mapCamera;
+    this.locationFpsDelegate = locationFpsDelegate;
   }
 
   /**
@@ -277,11 +294,15 @@ public class NavigationMapLibreMap {
    * once navigation has started.
    * <p>
    * These will automatically be removed in {@link MapLibreNavigation#onDestroy()}.
+   * <p>
+   * Call this before navigation is started: the map applies its default padding only while it
+   * knows that navigation is running.
    *
    * @param navigation to add the progress listeners
    */
   public void addProgressChangeListener(@NonNull MapLibreNavigation navigation) {
-    initializeWayName(mapLibreMap, mapPaddingAdjustor);
+    navigation.addNavigationEventListener(navigationEventListener);
+    initializeWayName(mapLibreMap);
     initializeFpsDelegate(mapView);
     mapRoute.addProgressChangeListener(navigation);
     mapCamera.addProgressChangeListener(navigation);
@@ -451,7 +472,8 @@ public class NavigationMapLibreMap {
 
   /**
    * Sets the height covered at the bottom of the map, e.g. by a bottom sheet, so the location icon
-   * stays visible while the camera is tracking.
+   * stays visible while the camera is tracking during navigation. Without navigation the value is
+   * only stored and the map padding is not changed.
    *
    * @param bottomInset covered height in pixels
    */
@@ -460,7 +482,7 @@ public class NavigationMapLibreMap {
       return;
     }
     mapPaddingAdjustor.updateBottomInset(bottomInset);
-    if (mapPaddingAdjustor.isUsingDefault() && mapCamera.isTrackingEnabled()) {
+    if (isNavigationRunning && mapPaddingAdjustor.isUsingDefault() && mapCamera.isTrackingEnabled()) {
       mapPaddingAdjustor.updatePaddingWithDefault();
     }
   }
@@ -700,13 +722,13 @@ public class NavigationMapLibreMap {
     locationFpsDelegate = new LocationFpsDelegate(map, locationComponent);
   }
 
-  private void initializeWayName(MapLibreMap mapLibreMap, MapPaddingAdjustor paddingAdjustor) {
+  private void initializeWayName(MapLibreMap mapLibreMap) {
     if (mapWayName != null) {
       return;
     }
     initializeStreetsSource(mapLibreMap);
     WaynameFeatureFinder featureFinder = new WaynameFeatureFinder(mapLibreMap);
-    mapWayName = new MapWayName(featureFinder, paddingAdjustor);
+    mapWayName = new MapWayName(featureFinder);
     mapWayName.updateWayNameQueryMap(settings.isMapWayNameEnabled());
     mapWayName.addOnWayNameChangedListener(internalWayNameChangedListener);
   }
@@ -796,17 +818,24 @@ public class NavigationMapLibreMap {
   private void restoreMapWith(NavigationMapSettings settings) {
     updateCameraTrackingMode(settings.retrieveCameraTrackingMode());
     updateLocationFpsThrottleEnabled(settings.isLocationFpsEnabled());
-    if (settings.shouldUseDefaultPadding()) {
-      mapPaddingAdjustor.updatePaddingWithDefault();
-    } else {
-      adjustLocationIconWith(settings.retrieveCurrentPadding());
-    }
+    restorePaddingWith(settings);
     if (mapWayName != null) {
       mapWayName.updateWayNameQueryMap(settings.isMapWayNameEnabled());
     }
     if (mapFpsDelegate != null) {
       mapFpsDelegate.updateMaxFpsThreshold(settings.retrieveMaxFps());
       mapFpsDelegate.updateEnabled(settings.isMaxFpsEnabled());
+    }
+  }
+
+  private void restorePaddingWith(NavigationMapSettings settings) {
+    if (!settings.shouldUseDefaultPadding()) {
+      adjustLocationIconWith(settings.retrieveCurrentPadding());
+    } else if (isNavigationRunning) {
+      mapPaddingAdjustor.updatePaddingWithDefault();
+    } else {
+      // MapView restores the camera together with the padding it had while navigating
+      mapPaddingAdjustor.updatePaddingWith(ZERO_MAP_PADDING);
     }
   }
 

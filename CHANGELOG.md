@@ -23,6 +23,8 @@ MapLibre welcomes participation and contributions from everyone.
   Low memory is handled automatically.
 - Add `requestRoute(...)` and `startNavigation(route, ...)` to preview a route before navigating.
 - Add `initialize(locationEngine = ...)`, e.g. to use `GoogleLocationEngine`.
+- Fix the map having a top padding before navigation starts, which moved the camera target below
+  the center of the map. The padding is now applied only while navigating.
 - Add trip summary panel (remaining time, distance, arrival time): `configureUi(showTripSummary = true)`.
 - Add re-center button shown after the map is moved during navigation, `recenterCamera()` and
   `showRouteOverview()`.

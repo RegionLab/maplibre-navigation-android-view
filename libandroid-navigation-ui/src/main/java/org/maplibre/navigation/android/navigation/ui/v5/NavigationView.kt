@@ -609,7 +609,10 @@ class NavigationView @JvmOverloads constructor(
      * or [showRouteOverview].
      */
     fun recenterCamera() {
-        navigationMap?.resetPadding()
+        // The navigation padding moves the camera target away from the center of the map
+        if (isNavigating) {
+            navigationMap?.resetPadding()
+        }
         navigationMap?.resetCameraPositionWith(NavigationCamera.NAVIGATION_TRACKING_MODE_GPS)
         updateRecenterButton(visible = false)
     }

@@ -30,9 +30,8 @@ class MapWayName {
   private FeatureFilterTask filterTask;
   private String wayName = EMPTY_CURRENT_WAY_NAME;
 
-  MapWayName(WaynameFeatureFinder featureInteractor, MapPaddingAdjustor paddingAdjustor) {
+  MapWayName(WaynameFeatureFinder featureInteractor) {
     this.featureInteractor = featureInteractor;
-    paddingAdjustor.updatePaddingWithDefault();
     this.onWayNameChangedListeners = new HashSet<>();
   }
 

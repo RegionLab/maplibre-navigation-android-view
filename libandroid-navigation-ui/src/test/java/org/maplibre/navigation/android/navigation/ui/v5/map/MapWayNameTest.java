@@ -29,10 +29,9 @@ public class MapWayNameTest {
   @Test
   public void onUpdateWaynameWithPoint_queryRenderedFeaturesIsCalled() {
     WaynameFeatureFinder featureFinder = mock(WaynameFeatureFinder.class);
-    MapPaddingAdjustor paddingAdjustor = mock(MapPaddingAdjustor.class);
     String[] layerIds = {"streetsLayer"};
     PointF point = mock(PointF.class);
-    MapWayName mapWayName = new MapWayName(featureFinder, paddingAdjustor);
+    MapWayName mapWayName = new MapWayName(featureFinder);
     mapWayName.updateWayNameQueryMap(true);
 
     mapWayName.updateWayNameWithPoint(point);
@@ -93,8 +92,7 @@ public class MapWayNameTest {
     String[] layerIds = {"streetsLayer"};
     WaynameFeatureFinder featureInteractor = mock(WaynameFeatureFinder.class);
     when(featureInteractor.queryRenderedFeatures(point, layerIds)).thenReturn(roads);
-    MapPaddingAdjustor paddingAdjustor = mock(MapPaddingAdjustor.class);
-    MapWayName mapWayName = new MapWayName(featureInteractor, paddingAdjustor);
+    MapWayName mapWayName = new MapWayName(featureInteractor);
     mapWayName.updateWayNameQueryMap(true);
     return mapWayName;
   }

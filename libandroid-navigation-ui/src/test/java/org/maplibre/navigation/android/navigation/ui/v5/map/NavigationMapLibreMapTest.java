@@ -231,9 +231,8 @@ public class NavigationMapLibreMapTest {
     MapLibreMap mapLibreMap = mock(MapLibreMap.class);
     when(mapLibreMap.getStyle()).thenReturn(style);
     MapLayerInteractor layerInteractor = mock(MapLayerInteractor.class);
-    MapPaddingAdjustor adjustor = mock(MapPaddingAdjustor.class);
 
-    new NavigationMapLibreMap(mapLibreMap, layerInteractor, adjustor);
+    new NavigationMapLibreMap(mapLibreMap, layerInteractor);
 
     verify(layerInteractor).addStreetsLayer("composite", "road_label");
   }
@@ -292,9 +291,8 @@ public class NavigationMapLibreMapTest {
     MapLibreMap mapLibreMap = mock(MapLibreMap.class);
     when(mapLibreMap.getStyle()).thenReturn(style);
     MapLayerInteractor layerInteractor = mock(MapLayerInteractor.class);
-    MapPaddingAdjustor adjustor = mock(MapPaddingAdjustor.class);
 
-    new NavigationMapLibreMap(mapLibreMap, layerInteractor, adjustor);
+    new NavigationMapLibreMap(mapLibreMap, layerInteractor);
 
     verify(layerInteractor).addStreetsLayer("composite", "road");
   }
