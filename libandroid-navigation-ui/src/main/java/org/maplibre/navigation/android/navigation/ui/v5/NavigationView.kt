@@ -23,9 +23,11 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.location.OnCameraTrackingChangedListener
 import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.OnMapReadyCallback
 import org.maplibre.android.maps.Style
@@ -184,7 +186,8 @@ class NavigationView @JvmOverloads constructor(
     init {
         ThemeSwitcher.setTheme(context, attrs)
         inflate(context, R.layout.navigation_view_layout, this)
-        mapView = findViewById(R.id.navigationMapView)
+        mapView = createMapView(context, attrs, defStyleAttr)
+        findViewById<ViewGroup>(R.id.navigationMapContainer).addView(mapView)
         instructionView = findViewById(R.id.instructionView)
         speedContainer = findViewById(R.id.speedContainer)
         speedLimitView = findViewById(R.id.speedLimitView)
@@ -204,6 +207,46 @@ class NavigationView @JvmOverloads constructor(
         bottomPanelBottomMargin = bottomPanel.bottomMargin
         applySystemBarInsets()
         applyUiConfiguration()
+    }
+
+    /**
+     * The render surface of MapView is created in its constructor, so the MapView is created here
+     * instead of being inflated: TextureView or SurfaceView depending on
+     * `navigationRenderTextureMode` (view attribute or theme attribute, TextureView by default).
+     */
+    private fun createMapView(context: Context, attrs: AttributeSet?, defStyleAttr: Int): MapView {
+        val typedArray = context.obtainStyledAttributes(attrs, R.styleable.NavigationView, defStyleAttr, 0)
+        val textureMode = try {
+            typedArray.getBoolean(R.styleable.NavigationView_navigationRenderTextureMode, true)
+        } finally {
+            typedArray.recycle()
+        }
+        val options = MapLibreMapOptions.createFromAttributes(context)
+            .camera(
+                CameraPosition.Builder()
+                    .target(LatLng(DEFAULT_CAMERA_LATITUDE, DEFAULT_CAMERA_LONGITUDE))
+                    .zoom(DEFAULT_CAMERA_ZOOM)
+                    .build()
+            )
+            .setPrefetchesTiles(true)
+            .textureMode(textureMode)
+            .translucentTextureSurface(textureMode)
+            .attributionEnabled(false)
+            .compassEnabled(false)
+            .logoEnabled(false)
+            .doubleTapGesturesEnabled(true)
+            .rotateGesturesEnabled(true)
+            .scrollGesturesEnabled(true)
+            .tiltGesturesEnabled(true)
+            .zoomGesturesEnabled(true)
+        options.renderSurfaceOnTop(true)
+        return MapView(context, options).apply {
+            id = R.id.navigationMapView
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
     }
 
     // region Lifecycle
@@ -979,6 +1022,11 @@ class NavigationView @JvmOverloads constructor(
         const val UNKNOWN_SPEED_LIMIT = "--"
         const val MAX_OVERLAY_FRACTION = 0.6
         const val MAP_INSET_DELAY_MS = 150L
+
+        // Initial camera until the host moves it, as the MapView had in the layout
+        const val DEFAULT_CAMERA_LATITUDE = 52.039176
+        const val DEFAULT_CAMERA_LONGITUDE = 5.550339
+        const val DEFAULT_CAMERA_ZOOM = 12.0
     }
 }
 

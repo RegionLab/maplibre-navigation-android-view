@@ -7,6 +7,9 @@ MapLibre welcomes participation and contributions from everyone.
 
 ### NavigationView
 
+- Add `navigationRenderTextureMode` attribute (view or theme) to render the map into a
+  SurfaceView instead of a TextureView. A SurfaceView is composited by the system apart from the
+  app UI, which keeps the UI smooth on weak devices. TextureView stays the default.
 - **BREAKING:** `NavigationView` is rewritten in Kotlin and is now the only UI entry point.
   `MapLibreNavigationActivity`, `NavigationLauncher`, `NavigationLauncherOptions`,
   `NavigationViewOptions`, `SummaryBottomSheet` and the old listener interfaces

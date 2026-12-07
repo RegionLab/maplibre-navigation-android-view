@@ -29,6 +29,11 @@
   </declare-styleable>
 
   <declare-styleable name="NavigationView">
+    <!-- Render the map into a TextureView (true, default) or a SurfaceView (false). A SurfaceView
+         is composited by the system apart from the app UI, which is much cheaper on weak devices,
+         but it does not follow view animations and transforms. Can also be set in the theme. -->
+    <attr name="navigationRenderTextureMode" format="boolean"/>
+
     <!-- Colors -->
     <attr name="navigationViewPrimary" format="color"/>
     <attr name="navigationViewSecondary" format="color"/>
